@@ -1,0 +1,36 @@
+name: release
+
+# Tag v* -> xreal-ffmpeg60.tar.gz (the libraries in lib/, laid out for /usrdata/opt/ffmpeg60)
+# for github.com/davnozdu/xreal-installer, plus SHA256SUMS.txt.
+# The installer downloads anonymously, so this works once the repository is public.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package
+        run: |
+          set -eu
+          P=$(mktemp -d)
+          mkdir -p "$P/pkg" "$P/opt/ffmpeg60"
+          echo ffmpeg60 > "$P/pkg/ID"; echo "$GITHUB_REF_NAME" > "$P/pkg/VERSION"
+          cp -a lib "$P/opt/ffmpeg60/lib"
+          mkdir -p dist
+          (cd "$P" && tar czf "$GITHUB_WORKSPACE/dist/xreal-ffmpeg60.tar.gz" --owner=0 --group=0 pkg opt)
+          (cd dist && sha256sum xreal-ffmpeg60.tar.gz > SHA256SUMS.txt && cat SHA256SUMS.txt)
+      - uses: softprops/action-gh-release@v2
+        with:
+          fail_on_unmatched_files: true
+          body: |
+            FFmpeg 6.1.2 для XREAL One Pro (LGPL, `--disable-gpl --disable-nonfree`, NEON, VP9/HEVC/Opus).
+            Ставится установщиком xreal-installer в `/usrdata/opt/ffmpeg60/lib`; плеер подгружает её через `LD_PRELOAD`.
+          files: |
+            dist/xreal-ffmpeg60.tar.gz
+            dist/SHA256SUMS.txt
