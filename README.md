@@ -1,5 +1,7 @@
 # Private FFmpeg 6.1 for the XREAL One Pro glasses
 
+[![Sponsor](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-EA4AAA?logo=github&logoColor=white)](https://github.com/sponsors/davnozdu)
+
 The build of FFmpeg that `xreal-one-pro-player` runs on the glasses, kept here as a
 binary plus its recipe, because /usrdata on the glasses is the only other copy.
 
@@ -47,3 +49,13 @@ untouched; the player picks them up through the `LD_PRELOAD` in its `app.conf`.
 
 Needs the FFmpeg 6.1.2 tarball unpacked in `./ffmpeg-6.1.2`, `zig`, and an mbedtls prefix
 (the player only needs it for HLS over TLS).
+
+## Поддержать проект
+
+Проект делается один, в свободное время и бесплатно. Если он сэкономил вам время —
+можно отблагодарить:
+
+- **GitHub Sponsors**: https://github.com/sponsors/davnozdu — разово или ежемесячно
+- **PayPal**: https://paypal.me/davnozdu
+
+[![Sponsor](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-EA4AAA?logo=github&logoColor=white)](https://github.com/sponsors/davnozdu)
