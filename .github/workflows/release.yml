@@ -29,6 +29,8 @@ jobs:
         with:
           fail_on_unmatched_files: true
           body: |
+            **Новое:** звук DTS, TrueHD, ALAC и Blu-ray PCM, быстрый разбор HEVC на NEON.
+
             FFmpeg 6.1.2 для XREAL One Pro (LGPL, `--disable-gpl --disable-nonfree`, NEON, VP9/HEVC/Opus).
             Ставится установщиком xreal-installer в `/usrdata/opt/ffmpeg60/lib`; плеер подгружает её через `LD_PRELOAD`.
           files: |
