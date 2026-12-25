@@ -1,0 +1,84 @@
+--- a/libavcodec/hevc_parser.c
++++ b/libavcodec/hevc_parser.c
+@@ -20,7 +20,13 @@
+  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
+  */
+ 
++#include "config.h"
++#if ARCH_AARCH64 && HAVE_NEON
++#include <arm_neon.h>
++#endif
++
+ #include "libavutil/common.h"
++#include "libavutil/intreadwrite.h"
+ 
+ #include "golomb.h"
+ #include "hevc.h"
+@@ -267,6 +273,25 @@
+     for (i = 0; i < buf_size; i++) {
+         int nut;
+ 
++#if ARCH_AARCH64 && HAVE_NEON
++        /* A unit is only recognized at i when its start code is at i - 5:
++         * pass over 16 positions at a time while there is none. */
++        if (i >= 8) {
++            int from = i;
++            while (i + 16 <= buf_size) {
++                uint8x16_t zeros = vorrq_u8(vld1q_u8(buf + i - 5), vld1q_u8(buf + i - 4));
++                uint8x16_t one   = veorq_u8(vld1q_u8(buf + i - 3), vdupq_n_u8(1));
++                if (!vminvq_u8(vorrq_u8(zeros, one)))
++                    break;
++                i += 16;
++            }
++            if (i != from)
++                pc->state64 = AV_RB64(buf + i - 8);
++            if (i == buf_size)
++                break;
++        }
++#endif
++
+         pc->state64 = (pc->state64 << 8) | buf[i];
+ 
+         if (((pc->state64 >> 3 * 8) & 0xFFFFFF) != START_CODE)
+--- a/libavcodec/h2645_parse.c
++++ b/libavcodec/h2645_parse.c
+@@ -21,6 +21,9 @@
+ #include <string.h>
+ 
+ #include "config.h"
++#if ARCH_AARCH64 && HAVE_NEON
++#include <arm_neon.h>
++#endif
+ 
+ #include "libavutil/intmath.h"
+ #include "libavutil/intreadwrite.h"
+@@ -97,7 +100,29 @@
+ 
+     memcpy(dst, src, i);
+     si = di = i;
++#if ARCH_AARCH64 && HAVE_NEON
++    i = si;                 /* where the next look at 16 bytes is worth it */
++#endif
+     while (si + 2 < length) {
++#if ARCH_AARCH64 && HAVE_NEON
++        /* An escape begins with a zero: copy everything before the next one at once. */
++        if (si >= i) {
++            uint64_t zeros = 0;
++            while (si + 16 <= length) {
++                uint8x16_t v = vld1q_u8(src + si);
++                zeros = vget_lane_u64(vreinterpret_u64_u8(vshrn_n_u16(
++                            vreinterpretq_u16_u8(vceqzq_u8(v)), 4)), 0);
++                if (zeros)
++                    break;
++                vst1q_u8(dst + di, v);
++                si += 16;
++                di += 16;
++            }
++            i = si + (zeros ? ff_ctzll(zeros) / 4 : 15) + 1;
++            if (si + 2 >= length)
++                break;
++        }
++#endif
+         // remove escapes (very rare 1:2^22)
+         if (src[si + 2] > 3) {
+             dst[di++] = src[si++];

@@ -26,7 +26,10 @@ if [ -n "$DAV1D_PREFIX" ]; then
   EXTRA_LDFLAGS="$EXTRA_LDFLAGS -L$DAV1D_PREFIX/lib"
 fi
 
+HERE=$(cd "$(dirname "$0")/.." && pwd)
 cd "$SRC"
+# HEVC parser: 16 bytes at a time instead of one (a third of the player's CPU in a game).
+patch -p1 -N < "$HERE/patches/hevc-parser-neon.patch"
 ./configure \
   --prefix="$PREFIX" --target-os=linux --arch=aarch64 --enable-cross-compile \
   --cc="$CC" --cxx="${CC% cc} c++" --ar='zig ar' --ranlib='zig ranlib' \
@@ -34,9 +37,9 @@ cd "$SRC"
   --enable-shared --disable-static --enable-pic --disable-doc --disable-programs --enable-version3 \
   --disable-avdevice --disable-avfilter --disable-postproc \
   --disable-everything \
-  --enable-decoder=h264,hevc,vp9,vp8,mpeg4,mpeg2video,mjpeg,aac,aac_latm,opus,mp3,mp2,ac3,eac3,vorbis,flac,pcm_s16le,pcm_s16be,pcm_s24le,pcm_f32le,subrip,ass,webvtt \
+  --enable-decoder=h264,hevc,vp9,vp8,mpeg4,mpeg2video,mjpeg,aac,aac_latm,opus,mp3,mp2,ac3,eac3,vorbis,flac,pcm_s16le,pcm_s16be,pcm_s24le,pcm_f32le,subrip,ass,webvtt,dca,truehd,mlp,alac,pcm_bluray \
   --enable-demuxer=mov,matroska,hls,mpegts,avi,flv,mp3,ogg,wav,flac,image2,mjpeg,srt,ass,webvtt \
-  --enable-parser=h264,hevc,vp9,vp8,mpeg4video,mpegvideo,mjpeg,aac,aac_latm,opus,mpegaudio,ac3,vorbis,flac \
+  --enable-parser=h264,hevc,vp9,vp8,mpeg4video,mpegvideo,mjpeg,aac,aac_latm,opus,mpegaudio,ac3,vorbis,flac,dca,mlp \
   --enable-bsf=h264_mp4toannexb,hevc_mp4toannexb,aac_adtstoasc,vp9_superframe,av1_metadata \
   --enable-protocol=file,http,https,tls,tcp,udp,crypto,pipe,data \
   --disable-bzlib --disable-zlib --disable-lzma --disable-iconv --disable-libopenjpeg \
@@ -49,6 +52,8 @@ cd "$SRC"
   --enable-mbedtls $EXTRA_CFG \
   --extra-cflags="$EXTRA_CFLAGS" \
   --extra-ldflags="$EXTRA_LDFLAGS"
+# Newer zig has no sys/sysctl.h although configure finds the function.
+sed -i.bak 's/^#define HAVE_SYSCTL 1/#define HAVE_SYSCTL 0/' config.h
 make -j8
 make install
 # What the player needs out of it: libavformat.so.60, libavcodec.so.60, libavutil.so.58,
